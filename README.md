@@ -5,7 +5,7 @@ OctoMatch is a small teaching/demo app: a browser-based memory game built with O
 ## What this repo includes
 
 - React + Vite game UI (4x4 matching grid, move counter, reset, win/lose states, health bar, best score)
-- Local Octodex gameplay images in `src/assets/images` (favicon in `public/images`)
+- Local Octodex gameplay images in `src/assets/images`
 - Unit tests (Vitest + Testing Library)
 - End-to-end tests (Playwright)
 - GitHub Actions CI with reusable workflows and coverage artifacts
