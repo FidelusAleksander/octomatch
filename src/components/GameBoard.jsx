@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import Card from './Card'
 import { createGameCards } from '../data/cards'
+import { MAX_MOVES, getRemainingMoves, getHealthPercent, loadBestScore, updateBestScore } from '../data/gameStats'
 import './GameBoard.css'
 
 function GameBoard() {
@@ -9,19 +10,23 @@ function GameBoard() {
   const [matchedIds, setMatchedIds] = useState(new Set())
   const [moves, setMoves] = useState(0)
   const [isChecking, setIsChecking] = useState(false)
+  const [bestScore, setBestScore] = useState(() => loadBestScore())
 
   const isWon = matchedIds.size === cards.length
+  const isLost = moves >= MAX_MOVES && !isWon
+  const remainingMoves = getRemainingMoves(moves)
+  const healthPercent = getHealthPercent(moves)
 
   const handleCardClick = useCallback(
     (uniqueId) => {
-      if (isChecking || flippedIds.length >= 2) return
+      if (isChecking || flippedIds.length >= 2 || isLost || isWon) return
 
       setFlippedIds((prev) => {
         if (prev.includes(uniqueId)) return prev
         return [...prev, uniqueId]
       })
     },
-    [isChecking, flippedIds]
+    [isChecking, flippedIds, isLost, isWon]
   )
 
   useEffect(() => {
@@ -47,6 +52,11 @@ function GameBoard() {
     }
   }, [flippedIds, cards])
 
+  useEffect(() => {
+    if (!isWon) return
+    setBestScore(updateBestScore(moves))
+  }, [isWon, moves])
+
   const resetGame = useCallback(() => {
     setCards(createGameCards())
     setFlippedIds([])
@@ -59,14 +69,35 @@ function GameBoard() {
     <div className="game-board-container">
       <div className="game-info">
         <span data-testid="move-counter">Moves: {moves}</span>
+        <span data-testid="best-score">Best: {bestScore ?? '--'}</span>
         <button className="new-game-btn" onClick={resetGame}>
           New Game
         </button>
+      </div>
+      <div className="health-section">
+        <span data-testid="moves-remaining">
+          Health: {remainingMoves}/{MAX_MOVES}
+        </span>
+        <div
+          className="health-bar"
+          role="progressbar"
+          aria-label="Moves remaining"
+          aria-valuemin={0}
+          aria-valuemax={MAX_MOVES}
+          aria-valuenow={remainingMoves}
+        >
+          <div className="health-bar-fill" style={{ width: `${healthPercent}%` }} />
+        </div>
       </div>
 
       {isWon && (
         <div className="win-message" data-testid="win-message">
           🎉 You matched them all in {moves} moves!
+        </div>
+      )}
+      {isLost && (
+        <div className="lose-message" data-testid="lose-message">
+          💥 Game over! You ran out of moves.
         </div>
       )}
 

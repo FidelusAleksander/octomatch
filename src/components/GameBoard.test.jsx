@@ -3,6 +3,7 @@ import { render, screen, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GameBoard from './GameBoard'
 import * as cardsModule from '../data/cards'
+import { BEST_SCORE_STORAGE_KEY, MAX_MOVES } from '../data/gameStats'
 
 // Create a deterministic set of cards for testing
 const mockCards = [
@@ -25,6 +26,8 @@ const mockCards = [
 ]
 
 beforeEach(() => {
+  vi.restoreAllMocks()
+  window.localStorage.clear()
   vi.spyOn(cardsModule, 'createGameCards').mockReturnValue([...mockCards])
 })
 
@@ -38,6 +41,13 @@ describe('GameBoard', () => {
   it('starts with 0 moves', () => {
     render(<GameBoard />)
     expect(screen.getByTestId('move-counter')).toHaveTextContent('Moves: 0')
+    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`Health: ${MAX_MOVES}/${MAX_MOVES}`)
+  })
+
+  it('shows existing best score from localStorage', () => {
+    window.localStorage.setItem(BEST_SCORE_STORAGE_KEY, '6')
+    render(<GameBoard />)
+    expect(screen.getByTestId('best-score')).toHaveTextContent('Best: 6')
   })
 
   it('flips a card when clicked', async () => {
@@ -97,6 +107,47 @@ describe('GameBoard', () => {
     }
 
     expect(screen.getByTestId('win-message')).toBeInTheDocument()
+    expect(screen.getByTestId('best-score')).toHaveTextContent('Best: 8')
+    expect(window.localStorage.getItem(BEST_SCORE_STORAGE_KEY)).toBe('8')
+  })
+
+  it('does not replace best score when current win is worse', async () => {
+    window.localStorage.setItem(BEST_SCORE_STORAGE_KEY, '4')
+    const user = userEvent.setup()
+    render(<GameBoard />)
+
+    const pairs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    for (const letter of pairs) {
+      await user.click(screen.getByTestId(`card-${letter}-1`))
+      await user.click(screen.getByTestId(`card-${letter}-2`))
+    }
+
+    expect(screen.getByTestId('best-score')).toHaveTextContent('Best: 4')
+    expect(window.localStorage.getItem(BEST_SCORE_STORAGE_KEY)).toBe('4')
+  })
+
+  it('shows game over at max moves and blocks further flips', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<GameBoard />)
+
+    for (let i = 0; i < MAX_MOVES; i++) {
+      await user.click(screen.getByTestId('card-a-1'))
+      await user.click(screen.getByTestId('card-b-1'))
+      await act(() => {
+        vi.advanceTimersByTime(900)
+      })
+    }
+
+    const untouchedCard = screen.getByTestId('card-c-1')
+    await user.click(untouchedCard)
+
+    expect(screen.getByTestId('move-counter')).toHaveTextContent(`Moves: ${MAX_MOVES}`)
+    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`Health: 0/${MAX_MOVES}`)
+    expect(screen.getByTestId('lose-message')).toBeInTheDocument()
+    expect(untouchedCard).not.toHaveClass('flipped')
+
+    vi.useRealTimers()
   })
 
   it('resets the game when New Game is clicked', async () => {

@@ -4,7 +4,7 @@ OctoMatch is a small teaching/demo app: a browser-based memory game built with O
 
 ## What this repo includes
 
-- React + Vite game UI (4x4 matching grid, move counter, reset, win state)
+- React + Vite game UI (4x4 matching grid, move counter, reset, win/lose states, health bar, best score)
 - Local Octodex image assets in `public/images`
 - Unit tests (Vitest + Testing Library)
 - End-to-end tests (Playwright)
@@ -23,6 +23,7 @@ Open: `http://localhost:5173`
 
 ```bash
 npm run lint
+npm run test
 npm run test:coverage
 npm run test:e2e
 npm run build
