@@ -9,6 +9,7 @@ OctoMatch is a small teaching/demo app: a browser-based memory game built with O
 - Unit tests (Vitest + Testing Library)
 - End-to-end tests (Playwright)
 - GitHub Actions CI with reusable workflows and coverage artifacts
+- GitHub Pages deployment workflow
 
 ## Quick start
 
@@ -18,6 +19,10 @@ npm run dev
 ```
 
 Open: `http://localhost:5173`
+
+## Deployment
+
+This repo deploys to GitHub Pages via `.github/workflows/deploy-pages.yml` on each push to `main` (and manual dispatch).
 
 ## Scripts
 
