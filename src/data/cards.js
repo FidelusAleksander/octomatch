@@ -1,14 +1,14 @@
 export const CARD_BACK = '/images/original.png'
 
 export const BASE_CARDS = [
-  { id: 'inspectocat', name: 'Inspectocat', image: '/images/inspectocat.jpg' },
-  { id: 'class-act', name: 'Class Act', image: '/images/class-act.png' },
-  { id: 'codercat', name: 'Codercat', image: '/images/codercat.png' },
-  { id: 'droidtocat', name: 'Droidtocat', image: '/images/droidtocat.png' },
   { id: 'adventure-cat', name: 'Adventure Cat', image: '/images/adventure-cat.png' },
-  { id: 'constructocat', name: 'Constructocat', image: '/images/constructocat2.png' },
-  { id: 'hula-loop', name: 'Hula Loop', image: '/images/hula-loop-octodex.png' },
-  { id: 'surftocat', name: 'Surftocat', image: '/images/surftocat.png' },
+  { id: 'class-act', name: 'Class Act', image: '/images/class-act.png' },
+  { id: 'welcometocat', name: 'Welcometocat', image: '/images/welcometocat.png' },
+  { id: 'spidertocat', name: 'Spidertocat', image: '/images/spidertocat.png' },
+  { id: 'pythocat', name: 'Pythocat', image: '/images/pythocat.png' },
+  { id: 'skatetocat', name: 'Skatetocat', image: '/images/skatetocat.png' },
+  { id: 'femalecodertocat', name: 'Femalecodertocat', image: '/images/femalecodertocat.png' },
+  { id: 'jetpacktocat', name: 'Jetpacktocat', image: '/images/jetpacktocat.png' },
 ]
 
 export function shuffleArray(array) {
