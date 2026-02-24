@@ -5,9 +5,9 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>
+        <h1 className="app-title">
           <img src="/images/original.png" alt="Original Octocat" className="app-logo" />
-          <span>OctoMatch</span>
+          <span className="app-title-text">OctoMatch</span>
         </h1>
         <p className="subtitle">A GitHub Octodex memory game</p>
       </header>

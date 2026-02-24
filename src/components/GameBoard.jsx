@@ -16,6 +16,7 @@ function GameBoard() {
   const isLost = moves >= MAX_MOVES && !isWon
   const remainingMoves = getRemainingMoves(moves)
   const healthPercent = getHealthPercent(moves)
+  const healthState = healthPercent <= 30 ? 'danger' : healthPercent <= 60 ? 'warn' : 'safe'
 
   const handleCardClick = useCallback(
     (uniqueId) => {
@@ -67,26 +68,35 @@ function GameBoard() {
 
   return (
     <div className="game-board-container">
-      <div className="game-info">
-        <span data-testid="move-counter">Moves: {moves}</span>
-        <span data-testid="best-score">Best: {bestScore ?? '--'}</span>
-        <button className="new-game-btn" onClick={resetGame}>
-          New Game
-        </button>
-      </div>
-      <div className="health-section">
-        <span data-testid="moves-remaining">
-          Health: {remainingMoves}/{MAX_MOVES}
-        </span>
-        <div
-          className="health-bar"
-          role="progressbar"
-          aria-label="Moves remaining"
-          aria-valuemin={0}
-          aria-valuemax={MAX_MOVES}
-          aria-valuenow={remainingMoves}
-        >
-          <div className="health-bar-fill" style={{ width: `${healthPercent}%` }} />
+      <div className="game-hud">
+        <div className="game-info">
+          <span className="stat-chip" data-testid="move-counter">
+            Moves: {moves}
+          </span>
+          <span className="stat-chip" data-testid="best-score">
+            Best: {bestScore ?? '--'}
+          </span>
+          <button className="new-game-btn" onClick={resetGame}>
+            New Game
+          </button>
+        </div>
+        <div className="health-section">
+          <div className="health-meta">
+            <span className="health-label">Health</span>
+            <span data-testid="moves-remaining">
+              Health: {remainingMoves}/{MAX_MOVES}
+            </span>
+          </div>
+          <div
+            className="health-bar"
+            role="progressbar"
+            aria-label="Moves remaining"
+            aria-valuemin={0}
+            aria-valuemax={MAX_MOVES}
+            aria-valuenow={remainingMoves}
+          >
+            <div className={`health-bar-fill health-bar-fill-${healthState}`} style={{ width: `${healthPercent}%` }} />
+          </div>
         </div>
       </div>
 
