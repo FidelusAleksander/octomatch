@@ -9,13 +9,14 @@ function GameBoard() {
   const [flippedIds, setFlippedIds] = useState([])
   const [matchedIds, setMatchedIds] = useState(new Set())
   const [moves, setMoves] = useState(0)
+  const [damage, setDamage] = useState(0)
   const [isChecking, setIsChecking] = useState(false)
   const [bestScore, setBestScore] = useState(() => loadBestScore())
 
   const isWon = matchedIds.size === cards.length
-  const isLost = moves >= MAX_MOVES && !isWon
-  const remainingMoves = getRemainingMoves(moves)
-  const healthPercent = getHealthPercent(moves)
+  const isLost = damage >= MAX_MOVES && !isWon
+  const remainingMoves = getRemainingMoves(damage)
+  const healthPercent = getHealthPercent(damage)
   const healthState = healthPercent <= 30 ? 'danger' : healthPercent <= 60 ? 'warn' : 'safe'
 
   const handleCardClick = useCallback(
@@ -45,6 +46,7 @@ function GameBoard() {
       setFlippedIds([])
       setIsChecking(false)
     } else {
+      setDamage((d) => d + 1)
       const timer = setTimeout(() => {
         setFlippedIds([])
         setIsChecking(false)
@@ -63,6 +65,7 @@ function GameBoard() {
     setFlippedIds([])
     setMatchedIds(new Set())
     setMoves(0)
+    setDamage(0)
     setIsChecking(false)
   }, [])
 
@@ -82,9 +85,9 @@ function GameBoard() {
         </div>
         <div className="health-section">
           <div className="health-meta">
-            <span className="health-label">Health</span>
+            <span className="health-label">💚 Health</span>
             <span data-testid="moves-remaining">
-              Health: {remainingMoves}/{MAX_MOVES}
+              {remainingMoves}/{MAX_MOVES}
             </span>
           </div>
           <div

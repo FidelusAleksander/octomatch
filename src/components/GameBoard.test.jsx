@@ -41,7 +41,7 @@ describe('GameBoard', () => {
   it('starts with 0 moves', () => {
     render(<GameBoard />)
     expect(screen.getByTestId('move-counter')).toHaveTextContent('Moves: 0')
-    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`Health: ${MAX_MOVES}/${MAX_MOVES}`)
+    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`${MAX_MOVES}/${MAX_MOVES}`)
   })
 
   it('shows existing best score from localStorage', () => {
@@ -64,6 +64,14 @@ describe('GameBoard', () => {
     await user.click(screen.getByTestId('card-a-1'))
     await user.click(screen.getByTestId('card-a-2'))
     expect(screen.getByTestId('move-counter')).toHaveTextContent('Moves: 1')
+  })
+
+  it('does not reduce health on a successful match', async () => {
+    const user = userEvent.setup()
+    render(<GameBoard />)
+    await user.click(screen.getByTestId('card-a-1'))
+    await user.click(screen.getByTestId('card-a-2'))
+    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`${MAX_MOVES}/${MAX_MOVES}`)
   })
 
   it('keeps matched cards face-up', async () => {
@@ -143,7 +151,7 @@ describe('GameBoard', () => {
     await user.click(untouchedCard)
 
     expect(screen.getByTestId('move-counter')).toHaveTextContent(`Moves: ${MAX_MOVES}`)
-    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`Health: 0/${MAX_MOVES}`)
+    expect(screen.getByTestId('moves-remaining')).toHaveTextContent(`0/${MAX_MOVES}`)
     expect(screen.getByTestId('lose-message')).toBeInTheDocument()
     expect(untouchedCard).not.toHaveClass('flipped')
 
