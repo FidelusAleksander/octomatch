@@ -4,3 +4,10 @@ coverage/
 playwright-report/
 test-results/
 *.local
+.env
+.env.*
+!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
