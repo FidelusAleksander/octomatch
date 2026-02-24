@@ -1,16 +1,29 @@
-# React + Vite
+# OctoMatch
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small React + Vite memory-match game built with Octodex images.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm ci
+npm run dev
+```
 
-## React Compiler
+## Quality commands
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run lint
+npm test
+npm run test:coverage
+npm run test:e2e
+npm run build
+```
 
-## Expanding the ESLint configuration
+## GitHub Actions workflow structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- **`ci.yml`**: main CI for push/PR to `main`
+  - matrix quality checks on Node 20 and 22 (lint + coverage + Playwright E2E)
+  - separate build job on Node 20
+- **`reusable-node-quality.yml`**: reusable workflow called by `ci.yml`
+
+The reusable workflow centralizes Node setup/install and always runs lint, coverage tests, and Playwright; coverage reports are uploaded as artifacts per Node version.
