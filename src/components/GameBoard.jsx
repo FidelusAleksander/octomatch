@@ -2,9 +2,12 @@ import { useState, useCallback, useEffect } from 'react'
 import Card from './Card'
 import { createGameCards } from '../data/cards'
 import { MAX_MOVES, getRemainingMoves, getHealthPercent, loadBestScore, updateBestScore } from '../data/gameStats'
+import { submitScore } from '../data/leaderboard'
+import { useAuth } from '../context/AuthContext'
 import './GameBoard.css'
 
 function GameBoard() {
+  const { user } = useAuth()
   const [cards, setCards] = useState(() => createGameCards())
   const [flippedIds, setFlippedIds] = useState([])
   const [matchedIds, setMatchedIds] = useState(new Set())
@@ -59,7 +62,10 @@ function GameBoard() {
   useEffect(() => {
     if (!isWon) return
     setBestScore(updateBestScore(moves))
-  }, [isWon, moves])
+    if (user) {
+      submitScore({ userId: user.id, moves, damage }).catch(() => {})
+    }
+  }, [isWon, moves, damage, user])
 
   const resetGame = useCallback(() => {
     setCards(createGameCards())

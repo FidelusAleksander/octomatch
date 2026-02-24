@@ -1,0 +1,94 @@
+.leaderboard {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(88, 166, 255, 0.2);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(22, 27, 34, 0.85), rgba(13, 17, 23, 0.95));
+  box-shadow: 0 12px 28px rgba(1, 4, 9, 0.32);
+}
+
+.leaderboard-title {
+  margin: 0 0 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f0f6fc;
+  letter-spacing: 0.02em;
+}
+
+.leaderboard-status {
+  color: #adbac7;
+  font-size: 0.9rem;
+  text-align: center;
+  margin: 0.5rem 0;
+}
+
+.leaderboard-error {
+  color: #f85149;
+}
+
+.leaderboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(48, 54, 61, 0.45);
+  border: 1px solid rgba(139, 148, 158, 0.2);
+  color: #c9d1d9;
+  font-size: 0.92rem;
+}
+
+.leaderboard-row-me {
+  border-color: rgba(88, 166, 255, 0.5);
+  background: rgba(31, 111, 235, 0.12);
+}
+
+.leaderboard-rank {
+  min-width: 2.2rem;
+  font-weight: 700;
+  color: #8b949e;
+}
+
+.leaderboard-row-me .leaderboard-rank {
+  color: #58a6ff;
+}
+
+.leaderboard-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.leaderboard-login {
+  flex: 1;
+  font-weight: 600;
+  color: #f0f6fc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-moves {
+  color: #3fb950;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.leaderboard-damage {
+  color: #f85149;
+  font-size: 0.85rem;
+  min-width: 3.5rem;
+  text-align: right;
+}

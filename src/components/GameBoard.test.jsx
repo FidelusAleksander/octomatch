@@ -5,6 +5,14 @@ import GameBoard from './GameBoard'
 import * as cardsModule from '../data/cards'
 import { BEST_SCORE_STORAGE_KEY, MAX_MOVES } from '../data/gameStats'
 
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: null, loading: false, signIn: vi.fn(), signOut: vi.fn() }),
+}))
+
+vi.mock('../data/leaderboard', () => ({
+  submitScore: vi.fn().mockResolvedValue(undefined),
+}))
+
 // Create a deterministic set of cards for testing
 const mockCards = [
   { id: 'a', uniqueId: 'a-1', name: 'Card A', image: '/a.png' },
