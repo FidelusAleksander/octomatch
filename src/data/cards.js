@@ -1,14 +1,20 @@
-export const CARD_BACK = '/images/original.png'
+export function withBasePath(path, basePath = import.meta.env.BASE_URL ?? '/') {
+  const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`
+  const normalizedPath = path.startsWith('/') ? path.slice(1) : path
+  return `${normalizedBase}${normalizedPath}`
+}
+
+export const CARD_BACK = withBasePath('images/original.png')
 
 export const BASE_CARDS = [
-  { id: 'adventure-cat', name: 'Adventure Cat', image: '/images/adventure-cat.png' },
-  { id: 'class-act', name: 'Class Act', image: '/images/class-act.png' },
-  { id: 'welcometocat', name: 'Welcometocat', image: '/images/welcometocat.png' },
-  { id: 'spidertocat', name: 'Spidertocat', image: '/images/spidertocat.png' },
-  { id: 'pythocat', name: 'Pythocat', image: '/images/pythocat.png' },
-  { id: 'skatetocat', name: 'Skatetocat', image: '/images/skatetocat.png' },
-  { id: 'femalecodertocat', name: 'Femalecodertocat', image: '/images/femalecodertocat.png' },
-  { id: 'jetpacktocat', name: 'Jetpacktocat', image: '/images/jetpacktocat.png' },
+  { id: 'adventure-cat', name: 'Adventure Cat', image: withBasePath('images/adventure-cat.png') },
+  { id: 'class-act', name: 'Class Act', image: withBasePath('images/class-act.png') },
+  { id: 'welcometocat', name: 'Welcometocat', image: withBasePath('images/welcometocat.png') },
+  { id: 'spidertocat', name: 'Spidertocat', image: withBasePath('images/spidertocat.png') },
+  { id: 'pythocat', name: 'Pythocat', image: withBasePath('images/pythocat.png') },
+  { id: 'skatetocat', name: 'Skatetocat', image: withBasePath('images/skatetocat.png') },
+  { id: 'femalecodertocat', name: 'Femalecodertocat', image: withBasePath('images/femalecodertocat.png') },
+  { id: 'jetpacktocat', name: 'Jetpacktocat', image: withBasePath('images/jetpacktocat.png') },
 ]
 
 export function shuffleArray(array) {

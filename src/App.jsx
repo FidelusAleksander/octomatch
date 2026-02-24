@@ -1,4 +1,5 @@
 import GameBoard from './components/GameBoard'
+import { CARD_BACK } from './data/cards'
 import './App.css'
 
 function App() {
@@ -6,7 +7,7 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1 className="app-title">
-          <img src="/images/original.png" alt="Original Octocat" className="app-logo" />
+          <img src={CARD_BACK} alt="Original Octocat" className="app-logo" />
           <span className="app-title-text">OctoMatch</span>
         </h1>
         <p className="subtitle">A GitHub Octodex memory game</p>
