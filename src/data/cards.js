@@ -1,7 +1,7 @@
-export const CARD_BACK = '/images/card-back.svg'
+export const CARD_BACK = '/images/original.png'
 
 export const BASE_CARDS = [
-  { id: 'original', name: 'Original Octocat', image: '/images/original.png' },
+  { id: 'inspectocat', name: 'Inspectocat', image: '/images/inspectocat.jpg' },
   { id: 'class-act', name: 'Class Act', image: '/images/class-act.png' },
   { id: 'codercat', name: 'Codercat', image: '/images/codercat.png' },
   { id: 'droidtocat', name: 'Droidtocat', image: '/images/droidtocat.png' },
