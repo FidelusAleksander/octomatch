@@ -133,6 +133,19 @@
   width: 100%;
 }
 
+.rule-hint {
+  width: 100%;
+  margin: -0.25rem 0 0.1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(88, 166, 255, 0.38);
+  background: rgba(56, 139, 253, 0.12);
+  color: #c9d1d9;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 .game-board {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
