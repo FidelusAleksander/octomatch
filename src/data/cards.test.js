@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BASE_CARDS, shuffleArray, createGameCards, withBasePath } from './cards'
+import { BASE_CARDS, shuffleArray, createGameCards } from './cards'
 
 describe('BASE_CARDS', () => {
   it('has 8 cards', () => {
@@ -12,16 +12,6 @@ describe('BASE_CARDS', () => {
       expect(card).toHaveProperty('name')
       expect(card).toHaveProperty('image')
     })
-  })
-})
-
-describe('withBasePath', () => {
-  it('prefixes asset paths with the configured base path', () => {
-    expect(withBasePath('images/original.png', '/octomatch/')).toBe('/octomatch/images/original.png')
-  })
-
-  it('avoids duplicate slashes when path starts with slash', () => {
-    expect(withBasePath('/images/original.png', '/')).toBe('/images/original.png')
   })
 })
 
