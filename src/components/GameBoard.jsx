@@ -1,7 +1,11 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import Card from './Card'
 import { createGameCards } from '../data/cards'
 import { MAX_MOVES, getRemainingMoves, getHealthPercent, loadBestScore, updateBestScore } from '../data/gameStats'
+import { resolveLeaderboardMode } from '../leaderboard/leaderboardMode'
+import { MAX_USERNAME_LENGTH } from '../leaderboard/localProvider'
+import { useLeaderboard } from '../leaderboard/useLeaderboard'
+import Leaderboard from './Leaderboard'
 import './GameBoard.css'
 
 function GameBoard() {
@@ -12,6 +16,11 @@ function GameBoard() {
   const [damage, setDamage] = useState(0)
   const [isChecking, setIsChecking] = useState(false)
   const [bestScore, setBestScore] = useState(() => loadBestScore())
+  const [usernameInput, setUsernameInput] = useState('')
+
+  const mode = resolveLeaderboardMode()
+  const { user, entries, isLoading, signIn, signOut, submitAndRefresh, fetchLeaderboard } = useLeaderboard()
+  const hasSubmittedRef = useRef(false)
 
   const isWon = matchedIds.size === cards.length
   const isLost = damage >= MAX_MOVES && !isWon
@@ -61,6 +70,26 @@ function GameBoard() {
     setBestScore(updateBestScore(moves))
   }, [isWon, moves])
 
+  useEffect(() => {
+    if (!isWon && !isLost) return
+    if (isWon && !hasSubmittedRef.current) {
+      hasSubmittedRef.current = true
+      if (user) {
+        submitAndRefresh({
+          username: user.username,
+          avatarUrl: user.avatarUrl ?? null,
+          moves,
+          damage,
+          completedAt: new Date().toISOString(),
+        }).catch((err) => console.error('[GameBoard] Failed to submit score:', err))
+      } else {
+        fetchLeaderboard().catch((err) => console.error('[GameBoard] Failed to fetch leaderboard:', err))
+      }
+    } else if (isLost) {
+      fetchLeaderboard().catch((err) => console.error('[GameBoard] Failed to fetch leaderboard:', err))
+    }
+  }, [isWon, isLost, moves, damage, user, submitAndRefresh, fetchLeaderboard])
+
   const resetGame = useCallback(() => {
     setCards(createGameCards())
     setFlippedIds([])
@@ -68,7 +97,18 @@ function GameBoard() {
     setMoves(0)
     setDamage(0)
     setIsChecking(false)
+    hasSubmittedRef.current = false
   }, [])
+
+  const handleLocalSignIn = useCallback(
+    async (e) => {
+      e.preventDefault()
+      if (!usernameInput.trim()) return
+      await signIn(usernameInput)
+      setUsernameInput('')
+    },
+    [usernameInput, signIn]
+  )
 
   return (
     <div className="game-board-container">
@@ -83,6 +123,37 @@ function GameBoard() {
           <button className="new-game-btn" onClick={resetGame}>
             New Game
           </button>
+        </div>
+        <div className="user-section">
+          {user ? (
+            <>
+              <span className="user-name" data-testid="user-name">
+                {user.username}
+              </span>
+              <button className="auth-btn" onClick={signOut} data-testid="sign-out-btn">
+                Sign out
+              </button>
+            </>
+          ) : mode === 'local' ? (
+            <form onSubmit={handleLocalSignIn} className="username-form">
+              <input
+                type="text"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                placeholder="Enter username to save score"
+                className="username-input"
+                data-testid="username-input"
+                maxLength={MAX_USERNAME_LENGTH}
+              />
+              <button type="submit" className="auth-btn" disabled={!usernameInput.trim()}>
+                Set
+              </button>
+            </form>
+          ) : (
+            <button className="auth-btn github-signin-btn" onClick={() => signIn()} data-testid="github-signin-btn">
+              Sign in with GitHub
+            </button>
+          )}
         </div>
         <div className="health-section">
           <div className="health-meta">
@@ -131,6 +202,13 @@ function GameBoard() {
           />
         ))}
       </div>
+
+      {(isWon || isLost) && (
+        <div className="leaderboard-panel" data-testid="leaderboard-panel">
+          <h3 className="leaderboard-title">🏆 Leaderboard</h3>
+          <Leaderboard entries={entries} isLoading={isLoading} />
+        </div>
+      )}
     </div>
   )
 }
