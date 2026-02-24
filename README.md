@@ -1,29 +1,29 @@
 # OctoMatch
 
-A small React + Vite memory-match game built with Octodex images.
+OctoMatch is a small teaching/demo app: a browser-based memory game built with Octodex images.
 
-## Local development
+## What this repo includes
+
+- React + Vite game UI (4x4 matching grid, move counter, reset, win state)
+- Local Octodex image assets in `public/images`
+- Unit tests (Vitest + Testing Library)
+- End-to-end tests (Playwright)
+- GitHub Actions CI with reusable workflows and coverage artifacts
+
+## Quick start
 
 ```bash
 npm ci
 npm run dev
 ```
 
-## Quality commands
+Open: `http://localhost:5173`
+
+## Scripts
 
 ```bash
 npm run lint
-npm test
 npm run test:coverage
 npm run test:e2e
 npm run build
 ```
-
-## GitHub Actions workflow structure
-
-- **`ci.yml`**: main CI for push/PR to `main`
-  - matrix quality checks on Node 20 and 22 (lint + coverage + Playwright E2E)
-  - separate build job on Node 20
-- **`reusable-node-quality.yml`**: reusable workflow called by `ci.yml`
-
-The reusable workflow centralizes Node setup/install and always runs lint, coverage tests, and Playwright; coverage reports are uploaded as artifacts per Node version.
