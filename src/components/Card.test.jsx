@@ -23,6 +23,7 @@ describe('Card', () => {
     const button = screen.getByTestId('card-original-a')
     expect(button).toHaveClass('flipped')
     expect(button).toHaveAttribute('aria-label', 'Original Octocat')
+    expect(screen.getByText('Original Octocat')).toBeInTheDocument()
   })
 
   it('calls onClick when clicked while face-down', async () => {

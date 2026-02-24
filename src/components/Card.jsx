@@ -17,7 +17,10 @@ function Card({ card, isFlipped, isMatched, onClick }) {
     >
       <div className="card-inner">
         <div className="card-front">
-          <img src={card.image} alt={card.name} draggable="false" />
+          <div className="card-front-image">
+            <img src={card.image} alt={card.name} draggable="false" />
+          </div>
+          <p className="card-name">{card.name}</p>
         </div>
         <div className="card-back">
           <img src={CARD_BACK} alt="Card back" draggable="false" />
