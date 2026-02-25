@@ -1,6 +1,7 @@
-# OctoMatch
+# OctoMatch by OctoGames
 
-OctoMatch is a small teaching/demo app: a browser-based memory game built with Octodex images.
+OctoMatch is a small teaching/demo app from **OctoGames**, a company developing GitHub-based games.
+This game is a browser-based memory challenge built with Octodex images.
 
 ## What this repo includes
 
