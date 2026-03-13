@@ -1,0 +1,108 @@
+name: Artifact Fan-out/Fan-in Demo
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (coverage artifact)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - name: Upload unit test artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+
+  playwright-tests:
+    name: Playwright tests (e2e artifact)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload Playwright artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  aggregate-artifacts:
+    name: Aggregate artifacts and report
+    needs: [unit-tests, playwright-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Download unit artifact by name
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: unit-coverage-report
+          path: downloaded-artifacts/unit
+
+      - name: Download playwright artifact by name
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-test-report
+          path: downloaded-artifacts/playwright
+
+      - name: Build combined artifact summary
+        id: summary
+        run: |
+          {
+            echo "## Fan-out/Fan-in artifact demo"
+            echo
+            echo "- Unit tests job result: \`${{ needs.unit-tests.result }}\`"
+            echo "- Playwright job result: \`${{ needs.playwright-tests.result }}\`"
+            echo
+            echo "### Downloaded artifact files"
+            echo
+            if [ -d downloaded-artifacts ]; then
+              find downloaded-artifacts -type f | sed 's#^#- `#; s#$#`#'
+            else
+              echo "- No artifacts downloaded"
+            fi
+          } > fanin-summary.md
+          cat fanin-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment summary on pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('fanin-summary.md', 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body
+            });
