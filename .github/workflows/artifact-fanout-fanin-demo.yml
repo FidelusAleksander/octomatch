@@ -12,6 +12,7 @@ jobs:
   unit-tests:
     name: Unit tests (coverage artifact)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,7 +58,6 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pull-requests: write
     steps:
       - name: Download unit artifact by name
@@ -100,9 +100,13 @@ jobs:
           script: |
             const fs = require('fs');
             const body = fs.readFileSync('fanin-summary.md', 'utf8');
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-              body
-            });
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body
+              });
+            } catch (error) {
+              core.warning(`Failed to post PR comment in aggregate-artifacts job: ${error.message}`);
+            }
