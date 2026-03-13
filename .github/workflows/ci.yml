@@ -24,15 +24,18 @@ jobs:
     name: build dist (Node 20)
     needs: quality
     runs-on: ubuntu-latest
+    outputs:
+      artifact-url: ${{ steps.upload-dist.outputs.artifact-url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "20"
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - id: upload-dist
+        uses: actions/upload-artifact@v7
         with:
           name: build-dist
           path: dist/
@@ -42,9 +45,11 @@ jobs:
     name: build manifest (Node 20)
     needs: quality
     runs-on: ubuntu-latest
+    outputs:
+      artifact-url: ${{ steps.upload-manifest.outputs.artifact-url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "20"
           cache: npm
@@ -54,11 +59,13 @@ jobs:
         run: |
           mkdir -p artifact
           find dist -type f -print0 | sort -z | xargs -0 sha256sum > artifact/dist.sha256
-      - uses: actions/upload-artifact@v4
+      - id: upload-manifest
+        uses: actions/upload-artifact@v7
         with:
-          name: build-manifest
+          name: build-manifest.sha256
           path: artifact/dist.sha256
           if-no-files-found: error
+          archive: false
 
   deploy-preview:
     name: deploy preview package
@@ -66,22 +73,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download dist artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: build-dist
           path: deployment-inputs/dist
       - name: Download manifest artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          name: build-manifest
+          name: build-manifest.sha256
           path: deployment-inputs/manifest
       - name: Combine artifacts for downstream action
         run: |
           test -d deployment-inputs/dist
           test -f deployment-inputs/manifest/dist.sha256
           tar -czf deployment-preview.tar.gz -C deployment-inputs .
-      - uses: actions/upload-artifact@v4
+      - id: upload-preview
+        uses: actions/upload-artifact@v7
         with:
           name: deployment-preview
           path: deployment-preview.tar.gz
           if-no-files-found: error
+      - name: Publish beginner-friendly artifact summary
+        env:
+          BUILD_DIST_URL: ${{ needs.build-dist.outputs.artifact-url }}
+          BUILD_MANIFEST_URL: ${{ needs.build-manifest.outputs.artifact-url }}
+          PREVIEW_URL: ${{ steps.upload-preview.outputs.artifact-url }}
+        run: |
+          DIST_FILE_COUNT=$(find deployment-inputs/dist -type f | wc -l | tr -d ' ')
+          DIST_BYTES=$(du -sb deployment-inputs/dist | cut -f1)
+          MANIFEST_LINES=$(wc -l < deployment-inputs/manifest/dist.sha256 | tr -d ' ')
+          MANIFEST_BYTES=$(wc -c < deployment-inputs/manifest/dist.sha256 | tr -d ' ')
+          PREVIEW_BYTES=$(wc -c < deployment-preview.tar.gz | tr -d ' ')
+          {
+            echo "## Fan-out/Fan-in artifact demo"
+            echo
+            echo "Two jobs ran in parallel and produced named artifacts. This downstream job downloaded both by name to specific paths and combined them."
+            echo
+            echo "| Artifact | Produced by | Download path in fan-in job | Format | Stats | Link |"
+            echo "|---|---|---|---|---|---|"
+            echo "| build-dist | build-dist | \`deployment-inputs/dist\` | Zip artifact | ${DIST_FILE_COUNT} files, ${DIST_BYTES} bytes | [Open artifact](${BUILD_DIST_URL}) |"
+            echo "| build-manifest.sha256 | build-manifest | \`deployment-inputs/manifest\` | Non-zipped single file | ${MANIFEST_LINES} checksums, ${MANIFEST_BYTES} bytes | [Open artifact](${BUILD_MANIFEST_URL}) |"
+            echo "| deployment-preview | deploy-preview | N/A (produced here) | Zip artifact | ${PREVIEW_BYTES} bytes | [Open artifact](${PREVIEW_URL}) |"
+          } >> "$GITHUB_STEP_SUMMARY"
