@@ -20,8 +20,8 @@ jobs:
     with:
       node-version: ${{ matrix.node-version }}
 
-  build:
-    name: build (Node 20)
+  build-dist:
+    name: build dist (Node 20)
     needs: quality
     runs-on: ubuntu-latest
     steps:
@@ -36,4 +36,52 @@ jobs:
         with:
           name: build-dist
           path: dist/
+          if-no-files-found: error
+
+  build-manifest:
+    name: build manifest (Node 20)
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Create manifest artifact
+        run: |
+          mkdir -p artifact
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > artifact/dist.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-manifest
+          path: artifact/dist.sha256
+          if-no-files-found: error
+
+  deploy-preview:
+    name: deploy preview package
+    needs: [build-dist, build-manifest]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-dist
+          path: deployment-inputs/dist
+      - name: Download manifest artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-manifest
+          path: deployment-inputs/manifest
+      - name: Combine artifacts for downstream action
+        run: |
+          test -d deployment-inputs/dist
+          test -f deployment-inputs/manifest/dist.sha256
+          tar -czf deployment-preview.tar.gz -C deployment-inputs .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deployment-preview
+          path: deployment-preview.tar.gz
           if-no-files-found: error
