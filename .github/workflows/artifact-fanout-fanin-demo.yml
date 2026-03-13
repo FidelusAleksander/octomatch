@@ -13,9 +13,12 @@ jobs:
     name: Unit tests (coverage artifact)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      coverage_artifact_url: ${{ steps.upload_unit_coverage.outputs.artifact-url }}
+      metadata_artifact_url: ${{ steps.upload_unit_metadata.outputs.artifact-url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "20"
           cache: npm
@@ -23,19 +26,42 @@ jobs:
       - run: npm run test:coverage
       - name: Upload unit test artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        id: upload_unit_coverage
+        uses: actions/upload-artifact@v7
         with:
           name: unit-coverage-report
           path: coverage/
           if-no-files-found: ignore
+      - name: Create unit artifact metadata
+        if: always()
+        run: |
+          coverage_file_count="$(find coverage -type f | wc -l | tr -d ' ')"
+          coverage_size="$(du -sh coverage 2>/dev/null | cut -f1 || echo 'n/a')"
+          cat > unit-artifact-metadata.json <<EOF
+          {
+            "job": "unit-tests",
+            "coverage_file_count": ${coverage_file_count:-0},
+            "coverage_directory_size": "${coverage_size}",
+            "generated_at_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+      - name: Upload non-zipped metadata artifact (web preview)
+        if: always()
+        id: upload_unit_metadata
+        uses: actions/upload-artifact@v7
+        with:
+          path: unit-artifact-metadata.json
+          archive: false
 
   playwright-tests:
     name: Playwright tests (e2e artifact)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      playwright_artifact_url: ${{ steps.upload_playwright.outputs.artifact-url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "20"
           cache: npm
@@ -44,7 +70,8 @@ jobs:
       - run: npm run test:e2e
       - name: Upload Playwright artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        id: upload_playwright
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-test-report
           path: |
@@ -62,40 +89,75 @@ jobs:
     steps:
       - name: Download unit artifact by name
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: unit-coverage-report
           path: downloaded-artifacts/unit
 
       - name: Download playwright artifact by name
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: playwright-test-report
           path: downloaded-artifacts/playwright
 
+      - name: Download non-zipped metadata artifact by name
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-artifact-metadata.json
+          path: downloaded-artifacts/unit-metadata
+
       - name: Build combined artifact summary
-        id: summary
         run: |
+          unit_files="$(find downloaded-artifacts/unit -type f 2>/dev/null | wc -l | tr -d ' ')"
+          playwright_files="$(find downloaded-artifacts/playwright -type f 2>/dev/null | wc -l | tr -d ' ')"
+          metadata_files="$(find downloaded-artifacts/unit-metadata -type f 2>/dev/null | wc -l | tr -d ' ')"
+
+          unit_link="N/A"
+          if [ -n "${{ needs.unit-tests.outputs.coverage_artifact_url }}" ]; then
+            unit_link="[Open artifact](${{ needs.unit-tests.outputs.coverage_artifact_url }})"
+          fi
+
+          playwright_link="N/A"
+          if [ -n "${{ needs.playwright-tests.outputs.playwright_artifact_url }}" ]; then
+            playwright_link="[Open artifact](${{ needs.playwright-tests.outputs.playwright_artifact_url }})"
+          fi
+
+          metadata_link="N/A"
+          if [ -n "${{ needs.unit-tests.outputs.metadata_artifact_url }}" ]; then
+            metadata_link="[Open preview file](${{ needs.unit-tests.outputs.metadata_artifact_url }})"
+          fi
+
           {
             echo "## Fan-out/Fan-in artifact demo"
             echo
-            echo "- Unit tests job result: \`${{ needs.unit-tests.result }}\`"
-            echo "- Playwright job result: \`${{ needs.playwright-tests.result }}\`"
+            echo "This workflow runs **unit** and **Playwright** jobs in parallel, uploads their artifacts, and then downloads them in one downstream job."
             echo
-            echo "### Downloaded artifact files"
+            echo "### Combined report"
             echo
-            if [ -d downloaded-artifacts ]; then
-              find downloaded-artifacts -type f | sed 's#^#- `#; s#$#`#'
+            echo "| Job | Result | Artifact | Downloaded files | Link |"
+            echo "| --- | --- | --- | ---: | --- |"
+            echo "| unit-tests | \`${{ needs.unit-tests.result }}\` | \`unit-coverage-report\` (zip) | ${unit_files:-0} | ${unit_link} |"
+            echo "| playwright-tests | \`${{ needs.playwright-tests.result }}\` | \`playwright-test-report\` (zip) | ${playwright_files:-0} | ${playwright_link} |"
+            echo "| unit-tests | \`${{ needs.unit-tests.result }}\` | \`unit-artifact-metadata.json\` (**non-zipped**) | ${metadata_files:-0} | ${metadata_link} |"
+            echo
+            echo "### Non-zipped artifact preview"
+            echo
+            if [ -f downloaded-artifacts/unit-metadata/unit-artifact-metadata.json ]; then
+              echo '```json'
+              cat downloaded-artifacts/unit-metadata/unit-artifact-metadata.json
+              echo
+              echo '```'
             else
-              echo "- No artifacts downloaded"
+              echo "Metadata file was not downloaded."
             fi
           } > fanin-summary.md
           cat fanin-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment summary on pull request
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');
