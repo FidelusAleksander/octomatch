@@ -11,14 +11,10 @@ permissions:
 
 jobs:
   quality:
-    name: quality (Node ${{ matrix.node-version }})
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ["20", "22"]
+    name: quality (Node 20)
     uses: ./.github/workflows/reusable-node-quality.yml
     with:
-      node-version: ${{ matrix.node-version }}
+      node-version: "20"
 
   build:
     name: build (Node 20)

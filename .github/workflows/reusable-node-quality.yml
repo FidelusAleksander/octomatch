@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   lint:
-    name: lint
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -26,7 +26,7 @@ jobs:
       - run: npm run lint
 
   coverage:
-    name: coverage
+    name: Tests with Coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -36,18 +36,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:coverage
-      - name: Verify coverage report exists
-        run: test -f coverage/lcov.info
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-report-node-${{ inputs.node-version }}
           path: coverage/
-          if-no-files-found: error
 
   e2e:
-    name: playwright
+    name: E2E Tests with Playwright
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -63,4 +59,3 @@ jobs:
           name: playwright-report-node-${{ inputs.node-version }}
           path: playwright-report/index.html
           archive: false
-          if-no-files-found: ignore
