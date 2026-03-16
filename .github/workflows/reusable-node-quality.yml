@@ -59,3 +59,4 @@ jobs:
           name: playwright-report-node-${{ inputs.node-version }}
           path: playwright-report/index.html
           archive: false
+          
