@@ -1,0 +1,158 @@
+name: Artifact Fan-out/Fan-in Demo
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (coverage artifact)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      coverage_artifact_url: ${{ steps.upload_unit_coverage.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - name: Upload unit test artifact
+        if: always()
+        id: upload_unit_coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+
+  playwright-tests:
+    name: Playwright tests (e2e artifact)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      playwright_html_artifact_url: ${{ steps.upload_playwright_html.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Prepare Playwright HTML preview file
+        if: always()
+        run: |
+          if [ -f playwright-report/index.html ]; then
+            cp playwright-report/index.html playwright-html-report.html
+          else
+            cat > playwright-html-report.html <<'EOF'
+            <!DOCTYPE html>
+            <html lang="en">
+              <head>
+                <meta charset="UTF-8" />
+                <title>Playwright report not generated</title>
+              </head>
+              <body>
+                <h1>Playwright report was not generated</h1>
+                <p>See workflow logs for details.</p>
+              </body>
+            </html>
+            EOF
+          fi
+      - name: Upload Playwright HTML report (non-zipped, file-named artifact)
+        if: always()
+        id: upload_playwright_html
+        uses: actions/upload-artifact@v7
+        with:
+          path: playwright-html-report.html
+          archive: false
+          if-no-files-found: ignore
+
+  aggregate-artifacts:
+    name: Aggregate artifacts and report
+    needs: [unit-tests, playwright-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download unit artifact by name
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-coverage-report
+          path: downloaded-artifacts/unit
+
+      - name: Download playwright artifact by name
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: playwright-html-report.html
+          path: downloaded-artifacts/playwright
+
+      - name: Build combined artifact summary
+        run: |
+          unit_files="$(find downloaded-artifacts/unit -type f 2>/dev/null | wc -l | tr -d ' ')"
+          playwright_files="$(find downloaded-artifacts/playwright -type f 2>/dev/null | wc -l | tr -d ' ')"
+
+          unit_link="N/A"
+          if [ -n "${{ needs.unit-tests.outputs.coverage_artifact_url }}" ]; then
+            unit_link="[Open artifact](${{ needs.unit-tests.outputs.coverage_artifact_url }})"
+          fi
+
+          playwright_link="N/A"
+          if [ -n "${{ needs.playwright-tests.outputs.playwright_html_artifact_url }}" ]; then
+            playwright_link="[View HTML report](${{ needs.playwright-tests.outputs.playwright_html_artifact_url }})"
+          fi
+
+          {
+            echo "## Fan-out/Fan-in artifact demo"
+            echo
+            echo "Pattern: **parallel artifact producers** (\`unit-tests\` + \`playwright-tests\`) → **downstream consumer** (\`aggregate-artifacts\`)."
+            echo
+            echo "### Combined report"
+            echo
+            echo "| Job | Result | Artifact | Downloaded files | Link |"
+            echo "| --- | --- | --- | ---: | --- |"
+            echo "| unit-tests | \`${{ needs.unit-tests.result }}\` | \`unit-coverage-report\` (zip) | ${unit_files:-0} | ${unit_link} |"
+            echo "| playwright-tests | \`${{ needs.playwright-tests.result }}\` | \`playwright-html-report.html\` (**non-zipped**) | ${playwright_files:-0} | ${playwright_link} |"
+            echo
+            echo "### Downloaded Playwright HTML artifact"
+            echo
+            if [ -f downloaded-artifacts/playwright/playwright-html-report.html ]; then
+              html_size="$(du -h downloaded-artifacts/playwright/playwright-html-report.html | cut -f1)"
+              echo "- \`downloaded-artifacts/playwright/playwright-html-report.html\`"
+              echo "- Size: \`${html_size}\`"
+              echo "- Open it from the artifact link in the table above."
+              echo
+            else
+              echo "Playwright HTML artifact was not downloaded."
+            fi
+          } > fanin-summary.md
+          cat fanin-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment summary on pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('fanin-summary.md', 'utf8');
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body
+              });
+            } catch (error) {
+              core.warning(`Failed to post PR comment in aggregate-artifacts job: ${error.message}`);
+            }
